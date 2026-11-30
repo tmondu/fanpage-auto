@@ -1,0 +1,88 @@
+====================================================================
+HƯỚNG DẪN LẤY FB_PAGE_ACCESS_TOKEN, FB_APP_SECRET & CẤU HÌNH WEBHOOK
+Dự án: fanpage-auto (Facebook Fanpage Messenger Bot)
+====================================================================
+
+1. TẠO TÀI KHOẢN & TẠO APP TRÊN META FOR DEVELOPERS
+--------------------------------------------------------------------
+1) Truy cập: https://developers.facebook.com/apps/
+   - Nếu lần đầu sử dụng, bấm "Get Started" để kích hoạt tài khoản
+     Meta for Developers (xác minh SĐT bằng SMS/WhatsApp).
+2) Bấm nút "Create App":
+   - Nhập App Name (VD: message-auto) và App Email.
+   - Bước "Use cases": ở cột bên trái "Filter by", chọn
+     "Business messaging" -> tick chọn "Engage with customers on
+     Messenger from Meta" -> bấm Next.
+   - Bước "Business": chọn Business Portfolio (nếu có) hoặc bỏ qua
+     -> Next -> Create app.
+
+
+2. LẤY FB_APP_SECRET
+--------------------------------------------------------------------
+1) Trong giao diện quản lý App, nhìn menu bên trái chọn:
+   App settings -> Basic
+2) Ở ô "App secret", bấm nút "Show" (nhập mật khẩu Facebook nếu hỏi).
+3) Copy chuỗi App secret dán vào biến:
+   FB_APP_SECRET=...
+
+
+3. CẤP QUYỀN & LẤY FB_PAGE_ACCESS_TOKEN
+--------------------------------------------------------------------
+1) Nhìn menu bên trái chọn:
+   Use cases -> bấm "Customize" ở mục Messenger from Meta.
+2) Vào tab "Permissions and features":
+   - Tìm và bấm "+ Add" cho 2 quyền sau (trạng thái "Ready for testing"):
+     + pages_messaging
+     + pages_manage_metadata
+3) Chuyển sang tab "Messenger API Settings" (ngay bên dưới):
+   - Kéo xuống mục "Generate access tokens".
+   - Bấm "Connect" / "Add or remove Pages", chọn Fanpage cần chạy bot
+     và đồng ý cấp hết quyền.
+   - Sau khi Page hiện ra trong danh sách, bấm "Generate" ở dòng Page đó.
+   - Copy chuỗi token (bắt đầu bằng EAA...) dán vào biến:
+     FB_PAGE_ACCESS_TOKEN=...
+   (Lưu ý: chỉ hiển thị 1 lần, hãy lưu lại cẩn thận).
+
+
+4. CẤU HÌNH WEBHOOK & SUBSCRIBE TIN NHẮN (TRÊN RAILWAY)
+--------------------------------------------------------------------
+1) Deploy dự án lên Railway, khai báo đầy đủ biến môi trường trong
+   tab Variables (bao gồm FB_PAGE_ACCESS_TOKEN, FB_APP_SECRET,
+   FB_VERIFY_TOKEN=pthamss_fb_verify_2026, GEMINI_API_KEY...).
+2) Vào Railway -> Settings -> Networking -> Generate Domain để lấy
+   domain dạng: https://<ten-app>.up.railway.app
+3) Quay lại Meta for Developers -> Use cases -> Customize ->
+   Messenger API Settings -> mục "1. Configure webhooks":
+   - Callback URL: https://<ten-app>.up.railway.app/webhook
+     (NHỚ PHẢI CÓ "/webhook" Ở CUỐI)
+   - Verify token: pthamss_fb_verify_2026
+     (phải khớp y hệt biến FB_VERIFY_TOKEN trên Railway)
+   - Bấm "Verify and save".
+4) Ngay dưới bảng Webhook fields / Subscriptions của Fanpage:
+   - Bật "Subscribed" cho ít nhất 2 trường:
+     + messages
+     + messaging_postbacks
+
+
+5. CHẾ ĐỘ TEST (DEVELOPMENT) VÀ CHẾ ĐỘ CÔNG KHAI (LIVE)
+--------------------------------------------------------------------
+* Khi App đang ở chế độ Development:
+  - Chỉ Admin / Developer / Tester của App nhắn vào Fanpage thì bot
+    mới trả lời. Người ngoài nhắn sẽ chưa nhận được phản hồi.
+  - Để thêm người test trước: vào App roles -> Roles -> Add People
+    -> chọn Tester -> nhập Facebook của người đó -> họ vào
+    https://developers.facebook.com/requests bấm Accept.
+
+* Để tất cả mọi người dùng Facebook đều nhắn và nhận phản hồi từ bot:
+  1) Vào App settings -> Basic, điền đầy đủ 3 mục bắt buộc:
+     - App icon (ảnh vuông 1024 x 1024 px)
+     - Privacy policy URL (link chính sách quyền riêng tư công khai)
+     - Category (chọn Education hoặc Business and Pages)
+     -> Bấm "Save changes".
+  2) Vào mục "Publish" (menu bên trái) / hoặc "App Review":
+     - Xin duyệt quyền "pages_messaging" (kèm video ngắn quay cảnh
+       người dùng nhắn tin vào Fanpage và bot tự động trả lời).
+     - Sau khi Meta duyệt (thường 2-5 ngày làm việc), bấm Publish để
+       chuyển App sang trạng thái Live.
+====================================================================
+
