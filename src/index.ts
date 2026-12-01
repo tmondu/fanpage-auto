@@ -1,6 +1,8 @@
 import crypto from "crypto";
 import express, { Request, Response } from "express";
 import { config, validateConfig } from "./config";
+import { askJapaneseTutor } from "./ai";
+import { splitMessage } from "./services/messengerService";
 import { handleMessagingEvent, WebhookMessagingEvent } from "./handlers/messageHandler";
 
 interface RawBodyRequest extends Request {
@@ -107,6 +109,44 @@ export function createApp(): express.Express {
           console.error("❌ [Webhook] Lỗi bất đồng bộ khi xử lý event:", err);
         });
       }
+    }
+  });
+
+  // API trực tiếp cho Botcake / Fchat / ManyChat (HTTP Request)
+  app.post("/api/reply", async (req: Request, res: Response) => {
+    try {
+      const body = (req.body || {}) as Record<string, unknown>;
+      const rawInput = body.message ?? body.text ?? body.query ?? body.content ?? "";
+      const userMessage = typeof rawInput === "string" ? rawInput.trim() : "";
+
+      if (!userMessage) {
+        res.status(400).json({ error: "Missing 'message' in JSON body" });
+        return;
+      }
+
+      const senderId = typeof body.sender_id === "string" ? body.sender_id : "external";
+      console.log(`🌐 [/api/reply] Từ: ${senderId} | Nội dung: "${userMessage}"`);
+
+      const reply = await askJapaneseTutor(userMessage);
+      const chunks = splitMessage(reply, 1900);
+
+      if (req.query.format === "dynamic") {
+        res.status(200).json({
+          version: "v2",
+          content: {
+            messages: chunks.map((text) => ({ type: "text", text })),
+          },
+        });
+        return;
+      }
+
+      res.status(200).json({
+        reply,
+        chunks,
+      });
+    } catch (error) {
+      console.error("❌ [/api/reply] Lỗi xử lý:", error);
+      res.status(500).json({ error: "Internal server error" });
     }
   });
 
