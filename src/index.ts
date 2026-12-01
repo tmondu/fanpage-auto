@@ -127,8 +127,9 @@ export function createApp(): express.Express {
       const senderId = typeof body.sender_id === "string" ? body.sender_id : "external";
       console.log(`🌐 [/api/reply] Từ: ${senderId} | Nội dung: "${userMessage}"`);
 
-      const reply = await askJapaneseTutor(userMessage);
-      const chunks = splitMessage(reply, 1900);
+      const rawReply = await askJapaneseTutor(userMessage);
+      const chunks = splitMessage(rawReply, 1100);
+      const reply = chunks[0] || rawReply.slice(0, 1100);
 
       if (req.query.format === "dynamic") {
         res.status(200).json({
